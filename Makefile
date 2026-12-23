@@ -35,9 +35,9 @@ ifeq ($(and $(filter reload,$(MAKECMDGOALS)),$(if $(ENV),,1)),1)
 endif
 
 ##
-# Check ENV (skipped for targets: "", "help", "docker-image", "deploy") 
+# Check ENV (skipped for targets: "", "help", "build", "docker-image", "deploy")
 ##
-ifeq ($(and $(MAKECMDGOALS),$(filter-out help docker-image deploy,$(MAKECMDGOALS)),$(if $(ENV),,1)),1)
+ifeq ($(and $(MAKECMDGOALS),$(filter-out help build docker-image deploy,$(MAKECMDGOALS)),$(if $(ENV),,1)),1)
   $(error ENV is not set.)
 endif
 
@@ -74,12 +74,14 @@ G3W_SUITE:= docker compose exec g3w-suite
 # DEV MODE: symlink `G3WSUITE_LOCAL_CODE_PATH` → `./code`
 ##
 ifeq ($(ENV),dev)
+ifneq ($(MAKECMDGOALS),build)
   G3WSUITE_LOCAL_CODE_PATH := $(shell grep -E '^G3WSUITE_LOCAL_CODE_PATH=' .env.dev 2>/dev/null | cut -d'=' -f2- | tr -d '[:space:]')
   WEBGIS_DOCKER_SHARED_VOLUME := $(shell grep -E '^WEBGIS_DOCKER_SHARED_VOLUME=' .env.dev 2>/dev/null | cut -d'=' -f2- | tr -d '[:space:]')
   $(shell rm ./code/plugins)
   $(shell rm -rf ./code)
   $(info $(shell command -v wslpath >/dev/null && cmd.exe /c "mklink /J $$(wslpath -aw "./code") $$(wslpath -aw "$(G3WSUITE_LOCAL_CODE_PATH)")" || ln -s "$(G3WSUITE_LOCAL_CODE_PATH)" ./code))
   $(info $(shell command -v wslpath >/dev/null && cmd.exe /c "mklink /J $$(wslpath -aw "./code/plugins") $$(wslpath -aw "$(WEBGIS_DOCKER_SHARED_VOLUME)/plugins")" || ln -s "$(WEBGIS_DOCKER_SHARED_VOLUME)/plugins" ./code/plugins))
+endif
 endif
 
 ##
@@ -194,3 +196,19 @@ memray:
 stress:
 	@echo "Running stress test with Oha (2 simultaneous connections, 200 total requests)..."
 	docker run --rm -it --network=g3w-suite-docker_internal ghcr.io/hatoo/oha -c 2 -n 200 http://g3w-suite:8000/
+
+.PHONY: build
+
+##
+# Build the G3W Suite image without starting containers
+#
+# make build
+# make build NO_CACHE=1
+# make build SUITE_NO_CACHE=1
+##
+build:
+ifeq ($(SUITE_NO_CACHE),1)
+	bash -o pipefail -c '$(DOCKER_COMPOSE) build --print g3w-suite | docker buildx bake -f - --load --set g3w-suite.no-cache-filter=suite $(if $(filter 1,$(NO_CACHE)),--no-cache) g3w-suite'
+else
+	$(DOCKER_COMPOSE) build $(if $(filter 1,$(NO_CACHE)),--no-cache) g3w-suite
+endif
