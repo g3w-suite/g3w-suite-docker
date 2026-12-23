@@ -122,7 +122,7 @@ prod: reload
 # make reload
 ##
 reload:
-	$(DOCKER_COMPOSE) up -d --force-recreate --remove-orphans $(if $(filter dev,$(ENV)),--build)
+	$(DOCKER_COMPOSE) up -d --force-recreate --remove-orphans $(if $(filter dev,$(ENV)),--build) $(SERVICE)
 ifeq ($(ENV),dev)
 	docker image prune -f
 endif
