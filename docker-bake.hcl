@@ -36,7 +36,6 @@ target "deps" {
   name = "${variant.name}"
   tags = ["g3wsuite/g3w-suite-${variant.image}:${TAG}"]
   args = {
-    G3W_SUITE_BRANCH = "${TAG}"
     INSTALL_ORACLE   = variant.oracle
     INSTALL_MSSQL    = variant.mssql
     QGIS_CHANNEL     = variant.channel
