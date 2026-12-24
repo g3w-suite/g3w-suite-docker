@@ -202,16 +202,16 @@ stress:
 ##
 # 🏢 Build the G3W Suite image without starting containers
 #
-# NO_CACHE=1: disables Docker cache for the entire build.
-# SUITE_NO_CACHE=1: disables the cache only for the "suite" build target.
+# NO_CACHE=True: disables Docker cache for the entire build.
+# SUITE_NO_CACHE=True: disables the cache only for the "suite" build target.
 #
 # make build
-# make build NO_CACHE=1
-# make build SUITE_NO_CACHE=1
+# make build NO_CACHE=True
+# make build SUITE_NO_CACHE=True
 ##
 build:
-ifeq ($(SUITE_NO_CACHE),1)
-	bash -o pipefail -c '$(DOCKER_COMPOSE) build --print g3w-suite | docker buildx bake -f - --load --set g3w-suite.no-cache-filter=suite $(if $(filter 1,$(NO_CACHE)),--no-cache) g3w-suite'
+ifeq ($(SUITE_NO_CACHE),True)
+	bash -o pipefail -c '$(DOCKER_COMPOSE) build --print g3w-suite | docker buildx bake -f - --load --set g3w-suite.no-cache-filter=suite $(if $(filter True,$(NO_CACHE)),--no-cache) g3w-suite'
 else
-	$(DOCKER_COMPOSE) build $(if $(filter 1,$(NO_CACHE)),--no-cache) g3w-suite
+	$(DOCKER_COMPOSE) build $(if $(filter True,$(NO_CACHE)),--no-cache) g3w-suite
 endif

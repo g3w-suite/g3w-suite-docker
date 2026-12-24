@@ -38,13 +38,16 @@ jobs:
       -
         name: Check build cache options
         run: |
-          normal="$(make -n build ENV=prod)"
-          suite="$(make -n build ENV=prod SUITE_NO_CACHE=1)"
-          full="$(make -n build ENV=prod SUITE_NO_CACHE=1 NO_CACHE=1)"
+          normal="$(make -n build ENV=prod SUITE_NO_CACHE=False NO_CACHE=False)"
+          suite="$(make -n build ENV=prod SUITE_NO_CACHE=True)"
+          full="$(make -n build ENV=prod SUITE_NO_CACHE=True NO_CACHE=True)"
+          compose_full="$(make -n build ENV=prod NO_CACHE=True)"
           [[ "$normal" != *"docker buildx bake"* ]]
+          [[ "$normal" != *" --no-cache "* ]]
           [[ "$suite" == *"g3w-suite.no-cache-filter=suite"* ]]
           [[ "$suite" != *" --no-cache "* ]]
           [[ "$full" == *" --no-cache "* ]]
+          [[ "$compose_full" == *"build --no-cache g3w-suite"* ]]
 
   ##
   # Verify docker-compose.yml interpolates without errors against .env.example.
