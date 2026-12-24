@@ -208,6 +208,8 @@ stress:
 # make build
 # make build NO_CACHE=True
 # make build SUITE_NO_CACHE=True
+# Build with a specific image tag and g3w-admin branch:
+# make build ENV=prod TAG_IMAGE=v4.0.x G3W_SUITE_BRANCH=v4.0.x
 ##
 build:
 ifeq ($(SUITE_NO_CACHE),True)
