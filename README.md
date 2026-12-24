@@ -58,6 +58,21 @@ And then start containers:
 make deploy
 ```
 
+For production, the wizard can optionally build the G3W Suite image locally
+instead of pulling it and choose a g3w-admin branch for that build. Leave the
+branch prompt empty to use the configured value; `.env.prod` can override the
+branch shown from `.env`. An entered branch or tag is checked against the
+g3w-admin repository on GitHub before building; the branch choice is not saved.
+This check requires Git and network access.
+The build always
+rebuilds the `suite` stage without layer cache. You can also choose an image
+tag, which is saved in `.env` after a
+successful build; environment variables or `.env.prod` can override it.
+Other services and build dependencies may still be downloaded. For subsequent
+production restarts, use
+`make prod G3WSUITE_PULL_POLICY=never` to keep using the local image, including
+when its tag is `latest`.
+
 **NB:** at the very first start, have a lot of patience 😴 → the system must finalize the installation. \*
 
 After some time the suite will be available at:

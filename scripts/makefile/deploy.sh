@@ -28,7 +28,9 @@ set_env_value() {
   if grep -q "^$1=" .env; then
     sed -i "s|^$1=.*|$1=${safe_val}|" .env
   else
-    echo "$1=$2" >> .env
+    [ -z "$(tail -c 1 .env)" ] || printf '\n' >> .env
+    [ "$1" != "TAG_IMAGE" ] || printf '\n' >> .env
+    printf '%s=%s\n' "$1" "$2" >> .env
   fi
 }
 
@@ -142,9 +144,72 @@ echo ""
 read -p "🚀 Start as (prod/dev) [prod]: " mode
 [[ "$mode" == "dev" ]] || mode="prod"
 
+make_args=()
+if [ "$mode" = "prod" ]; then
+  read -p "🏗️  Build G3W Suite locally instead of pulling it? (y/N): " build_local
+  if [[ "${build_local,,}" == "y" ]]; then
+    current_branch="<not set>"
+    if grep -q '^G3W_SUITE_BRANCH=' .env; then
+      current_branch="${G3W_SUITE_BRANCH:-<empty>}"
+    fi
+    current_tag="<not set>"
+    if grep -q '^TAG_IMAGE=' .env; then
+      current_tag="${TAG_IMAGE:-<empty>}"
+    fi
+    yellow="" reset=""
+    if [[ -t 1 && -z "${NO_COLOR:-}" && "${TERM:-}" != "dumb" ]]; then
+      yellow=$'\033[33m'
+      reset=$'\033[0m'
+    fi
+    while true; do
+      printf '🏗️  G3W Suite branch (.env: %s%s%s; Enter to use configured value): ' "$yellow" "$current_branch" "$reset"
+      read -r build_branch
+      [ -n "$build_branch" ] || break
+      if ! command -v git > /dev/null; then
+        echo "Git is required to check the branch or tag." >&2
+        exit 1
+      fi
+      if ! git check-ref-format "refs/heads/$build_branch"; then
+        echo "Invalid branch or tag name: $build_branch" >&2
+        continue
+      fi
+      if GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --refs \
+        https://github.com/g3w-suite/g3w-admin.git \
+        "refs/heads/$build_branch" "refs/tags/$build_branch" > /dev/null; then
+        break
+      else
+        status=$?
+        if [ "$status" -ne 2 ]; then
+          echo "Unable to check g3w-admin references on GitHub." >&2
+          exit "$status"
+        fi
+        echo "Branch or tag not found: $build_branch" >&2
+      fi
+    done
+    printf '🏗️  Image tag (.env: %s%s%s; Enter to use configured value): ' "$yellow" "$current_tag" "$reset"
+    read -r build_tag
+    build_args=()
+    [ -z "$build_branch" ] || build_args+=("G3W_SUITE_BRANCH=$build_branch")
+    if [ -n "$build_tag" ]; then
+      if [[ ! "$build_tag" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]]; then
+        echo "Invalid image tag: $build_tag" >&2
+        exit 1
+      fi
+      build_args+=("TAG_IMAGE=$build_tag")
+      make_args+=("TAG_IMAGE=$build_tag")
+    fi
+    make -C "$ROOT_DIR" build ENV=prod SUITE_NO_CACHE=True "${build_args[@]}"
+    if [ -n "$build_tag" ]; then
+      set_env_value TAG_IMAGE "$build_tag"
+      export TAG_IMAGE="$build_tag"
+    fi
+    make_args+=(G3WSUITE_PULL_POLICY=never)
+  fi
+fi
+
 echo ""
 echo "▶️  Running: make $mode"
-make -C "$ROOT_DIR" "$mode"
+make -C "$ROOT_DIR" "$mode" "${make_args[@]}"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 5 — HTTPS certificate + env switch  (only when HTTPS was requested)
@@ -158,12 +223,12 @@ if [ "$init_https" = true ]; then
 
   # A) Obtain certificates while nginx is in HTTP mode.
   echo "📜 Requesting LetsEncrypt certificate (nginx still in HTTP mode)..."
-  ENV=$mode make -C "$ROOT_DIR" renew-ssl
+  ENV=$mode make -C "$ROOT_DIR" renew-ssl "${make_args[@]}"
 
   # B) Switch to HTTPS profile and reload.
   set_env_value "WEBGIS_SSL" "_ssl"
   echo "🔄 Reloading containers with WEBGIS_SSL=_ssl ..."
-  make -C "$ROOT_DIR" "$mode"
+  make -C "$ROOT_DIR" "$mode" "${make_args[@]}"
 
   echo ""
   echo "✅ HTTPS is active at https://$WEBGIS_PUBLIC_HOSTNAME"

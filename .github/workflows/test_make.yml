@@ -36,6 +36,9 @@ jobs:
         name: make help
         run: make help
       -
+        name: Check deploy build choice
+        run: python3 scripts/makefile/test_deploy.py
+      -
         name: Check build cache options
         run: |
           normal="$(make -n build ENV=prod SUITE_NO_CACHE=False NO_CACHE=False)"
@@ -69,6 +72,11 @@ jobs:
       -
         name: "docker compose config (dev)"
         run: docker compose --env-file .env --env-file .env.dev -f docker-compose.yml config --quiet
+      -
+        name: Check G3W Suite pull policy
+        run: |
+          docker compose --env-file .env config --format json | python3 -c 'import json,sys; s=json.load(sys.stdin)["services"]; assert all(s[n]["pull_policy"] == "missing" for n in ("g3w-suite", "g3w-suite-consumer"))'
+          G3WSUITE_PULL_POLICY=never docker compose --env-file .env config --format json | python3 -c 'import json,sys; s=json.load(sys.stdin)["services"]; assert all(s[n]["pull_policy"] == "never" for n in ("g3w-suite", "g3w-suite-consumer"))'
 
   ##
   # Build image targets via docker buildx bake.
