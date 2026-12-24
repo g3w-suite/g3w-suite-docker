@@ -200,7 +200,7 @@ stress:
 .PHONY: build
 
 ##
-# Build the G3W Suite image without starting containers
+# 🏢 Build the G3W Suite image without starting containers
 #
 # make build
 # make build NO_CACHE=1
