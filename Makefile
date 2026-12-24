@@ -202,6 +202,9 @@ stress:
 ##
 # 🏢 Build the G3W Suite image without starting containers
 #
+# NO_CACHE=1: disables Docker cache for the entire build.
+# SUITE_NO_CACHE=1: disables the cache only for the "suite" build target.
+#
 # make build
 # make build NO_CACHE=1
 # make build SUITE_NO_CACHE=1
